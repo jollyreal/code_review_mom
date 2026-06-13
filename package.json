@@ -1,6 +1,7 @@
 {
   "publisher":"TokChangWenn",
   "name": "code-review-mom",
+  "repository":"https://github.com/jollyreal/code_review_mom",
   "displayName": "Code Review MOM",
   "description": "Code Review Minutes of Meeting generator",
   "version": "0.1.1",
