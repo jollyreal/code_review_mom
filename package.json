@@ -1,0 +1,167 @@
+{
+  "publisher":"TokChangWenn",
+  "name": "code-review-mom",
+  "displayName": "Code Review MOM",
+  "description": "Code Review Minutes of Meeting generator",
+  "version": "0.1.1",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Code Review MOM",
+      "properties": {
+        "codeReviewMom.defaultParticipants": {
+          "type": "string",
+          "default": "",
+          "description": "Default participants for new MOMs, separated by commas (e.g., Alice, Bob)."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "codeReviewMom.addCodeRef",
+        "title": "Add to Code Review MOM"
+      },
+      {
+        "command": "codeReviewMom.openMom",
+        "title": "Open Code Review MOM Viewer"
+      },
+      {
+        "command": "codeReviewMom.addProject",
+        "title": "Add Project",
+        "icon": "$(add)"
+      },
+      {
+        "command": "codeReviewMom.addMeeting",
+        "title": "Add Meeting",
+        "icon": "$(add)"
+      },
+      {
+        "command": "codeReviewMom.refreshTree",
+        "title": "Refresh List",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeReviewMom.openSettings",
+        "title": "Settings",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "codeReviewMom.jumpToRecord",
+        "title": "Jump to Code"
+      },
+      {
+        "command": "codeReviewMom.deleteMeeting",
+        "title": "Delete Meeting",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "codeReviewMom.moveRecord",
+        "title": "Move to Meeting..."
+      },
+      {
+        "command": "codeReviewMom.exportMeeting",
+        "title": "Export to HTML"
+      },
+      {
+        "command": "codeReviewMom.exportAllMeetings",
+        "title": "Export All Meetings"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "when": "editorHasSelection",
+          "command": "codeReviewMom.addCodeRef",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "codeReviewMom.addProject",
+          "when": "view == codeReviewMom.sidebarView",
+          "group": "navigation"
+        },
+        {
+          "command": "codeReviewMom.refreshTree",
+          "when": "view == codeReviewMom.sidebarView",
+          "group": "navigation"
+        },
+        {
+          "command": "codeReviewMom.openSettings",
+          "when": "view == codeReviewMom.sidebarView",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "codeReviewMom.addMeeting",
+          "when": "view == codeReviewMom.sidebarView && viewItem == projectNode",
+          "group": "inline"
+        },
+        {
+          "command": "codeReviewMom.deleteMeeting",
+          "when": "view == codeReviewMom.sidebarView && viewItem == meetingNode",
+          "group": "inline"
+        },
+        {
+          "command": "codeReviewMom.deleteMeeting",
+          "when": "view == codeReviewMom.sidebarView && viewItem == meetingNode",
+          "group": "1_modification"
+        },
+        {
+          "command": "codeReviewMom.moveRecord",
+          "when": "view == codeReviewMom.sidebarView && viewItem == recordNode",
+          "group": "1_modification"
+        },
+        {
+          "command": "codeReviewMom.exportAllMeetings",
+          "when": "view == codeReviewMom.sidebarView && viewItem == projectNode",
+          "group": "2_export"
+        },
+        {
+          "command": "codeReviewMom.exportMeeting",
+          "when": "view == codeReviewMom.sidebarView && viewItem == meetingNode",
+          "group": "2_export"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "code-review-mom-explorer",
+          "title": "Code Review MOM",
+          "icon": "$(comment-discussion)"
+        }
+      ]
+    },
+    "views": {
+      "code-review-mom-explorer": [
+        {
+          "id": "codeReviewMom.sidebarView",
+          "name": "MOM Dashboard",
+          "type": "tree"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "20.2.5",
+    "typescript": "^5.1.3"
+  }
+}

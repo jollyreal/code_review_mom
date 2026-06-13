@@ -1,0 +1,16 @@
+# Dependency Directories
+node_modules/
+
+# Compilation Output
+out/
+
+# Local VS Code Review Data (Contains private records and images)
+.vscode/code_review_mom/
+
+# Package Output
+*.vsix
+
+# VS Code Test Workspace
+.vscode-test/
+.history/
+.DS_Store
