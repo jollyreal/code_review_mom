@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { MomStore } from './momStore';
+import { MomStore, getDisplayMeetingName } from './momStore';
 import * as cp from 'child_process';
 
 export class MomWebviewPanel {
@@ -286,7 +286,7 @@ export class MomWebviewPanel {
                     `;
                 };
 
-                let recordsHtml = records.length === 0 ? '<tr><td colspan="7">No records found.</td></tr>' : 
+                let recordsHtml = records.length === 0 ? '<tr><td colspan="7">No observation</td></tr>' : 
                     records.map((r, i) => {
                         const capitalizeName = (name: string) => name.split(' ').map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
                         const capitalizeCsv = (csv: string | undefined) => (csv || '').split(/[,;]/).map(s=>s.trim()).filter(s=>s).map(capitalizeName).join(', ');
@@ -520,25 +520,31 @@ export class MomWebviewPanel {
                         <div class="header-actions" style="border-bottom:none; margin-bottom:0; padding-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
                             <h3 style="display:flex; align-items:center; gap:10px; flex:1; margin:0; min-width:0;">
                                 <span style="color:var(--vscode-descriptionForeground); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:1; max-width:30%;" title="${activeProject}">[${activeProject}]</span>
-                                <input type="text" id="meeting-title" value="${activeMeeting}" class="title-input" title="Edit meeting name" style="flex:1;">
+                                <input type="text" id="meeting-title" value="${getDisplayMeetingName(activeMeeting)}" class="title-input" title="Edit meeting name" style="flex:1;">
                             </h3>
                             <button onclick="deleteCurrentMeeting()" style="flex-shrink:0; background:transparent; color:var(--vscode-errorForeground); padding:4px 8px; margin-left:15px; border:1px solid var(--vscode-errorForeground);" title="Delete this meeting">🗑️ Delete</button>
                         </div>
                         <div class="meta-grid">
                             <div>
-                                <label>Date (Auto-saves):</label>
+                                <label>Date:</label>
                                 <input type="date" id="meta-date" value="${meta.date}">
                             </div>
                             <div>
-                                <label>Time (15-min intervals):</label>
-                                <div style="display: flex; gap: 5px; align-items: center;">
-                                    ${generateTimeSelect('meta-time-start', timeStart)}
-                                    <span>to</span>
-                                    ${generateTimeSelect('meta-time-end', timeEnd)}
+                                <label>Time & Maker:</label>
+                                <div style="display: flex; gap: 15px; align-items: center;">
+                                    <div style="display: flex; gap: 5px; align-items: center;">
+                                        ${generateTimeSelect('meta-time-start', timeStart)}
+                                        <span>to</span>
+                                        ${generateTimeSelect('meta-time-end', timeEnd)}
+                                    </div>
+                                    <div style="display: flex; gap: 5px; align-items: center;">
+                                        <span style="font-size: 0.9em; opacity: 0.8; white-space: nowrap;">Maker:</span>
+                                        <input type="text" id="meta-maker-name" value="${meta.makerName || ''}" placeholder="E.g. TOK" onchange="autoSave()" style="width: 100px;">
+                                    </div>
                                 </div>
                             </div>
                             <div class="participant-input-area">
-                                <label>Participants (Auto-saves):</label>
+                                <label>Participants:</label>
                                 <div class="chips-container" id="chips-container" onclick="document.getElementById('meta-participants').focus()">
                                     <input type="text" id="meta-participants" class="autocomplete-input" autocomplete="off" placeholder="Add name & press ';' or ',' or Enter">
                                 </div>
@@ -551,24 +557,24 @@ export class MomWebviewPanel {
                                 <input type="text" id="meta-remote" value="${meta.remoteUrl}" readonly class="${!meta.remoteUrl ? 'warning' : ''}">
                             </div>
                             <div>
-                                <label>Base Commit (Auto-saves):</label>
+                                <label>Base Commit:</label>
                                 <input type="text" id="meta-base-commit" value="${meta.baseCommit || ''}" onchange="autoSave()">
                             </div>
                             <div>
-                                <label>Commit for Review (Auto-saves):</label>
+                                <label>Commit for Review:</label>
                                 <input type="text" id="meta-commit" value="${meta.commitId || ''}" onchange="autoSave()">
                             </div>
                             <div>
-                                <label>Base Software Version (Auto-saves):</label>
+                                <label>Base Software Version:</label>
                                 <input type="text" id="meta-base-version" value="${meta.baseVersion || ''}" onchange="autoSave()">
                             </div>
                             <div>
-                                <label>Version for Review (Auto-saves):</label>
+                                <label>Version for Review:</label>
                                 <input type="text" id="meta-review-version" value="${meta.reviewVersion || ''}" onchange="autoSave()">
                             </div>
-                            <div>
-                                <label>Maker Name (For Export Signature):</label>
-                                <input type="text" id="meta-maker-name" value="${meta.makerName || ''}" placeholder="E.g. TOK/トク" onchange="autoSave()">
+                            <div style="grid-column: 1 / -1;">
+                                <label>Reference Document (Supports Markdown):</label>
+                                <textarea id="meta-reference-doc" oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'; autoSave()" style="resize: none; min-height: 40px; overflow-y: hidden;" placeholder="E.g. PRD-1234, Architecture Spec v2.pdf...">${meta.referenceDocument || ''}</textarea>
                             </div>
                         </div>
                     </div>
@@ -1145,7 +1151,8 @@ export class MomWebviewPanel {
                                     baseCommit: document.getElementById('meta-base-commit').value,
                                     baseVersion: document.getElementById('meta-base-version')?.value || '',
                                     reviewVersion: document.getElementById('meta-review-version')?.value || '',
-                                    makerName: document.getElementById('meta-maker-name')?.value || ''
+                                    makerName: document.getElementById('meta-maker-name')?.value || '',
+                                    referenceDocument: document.getElementById('meta-reference-doc')?.value || ''
                                 } 
                             });
                         };
