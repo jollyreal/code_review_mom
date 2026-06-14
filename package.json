@@ -1,7 +1,7 @@
 {
-  "publisher":"TokChangWenn",
+  "publisher": "TokChangWenn",
   "name": "code-review-mom",
-  "repository":"https://github.com/jollyreal/code_review_mom",
+  "repository": "https://github.com/jollyreal/code_review_mom",
   "displayName": "Code Review MOM",
   "description": "Code Review Minutes of Meeting generator",
   "version": "0.1.1",
@@ -58,6 +58,11 @@
         "title": "Jump to Code"
       },
       {
+        "command": "codeReviewMom.toggleLanguage",
+        "title": "Toggle Language (EN/JA)",
+        "icon": "$(globe)"
+      },
+      {
         "command": "codeReviewMom.deleteMeeting",
         "title": "Delete Meeting",
         "icon": "$(trash)"
@@ -96,6 +101,11 @@
         },
         {
           "command": "codeReviewMom.openSettings",
+          "when": "view == codeReviewMom.sidebarView",
+          "group": "navigation"
+        },
+        {
+          "command": "codeReviewMom.toggleLanguage",
           "when": "view == codeReviewMom.sidebarView",
           "group": "navigation"
         }
@@ -161,8 +171,12 @@
     "test": "node ./out/test/runTest.js"
   },
   "devDependencies": {
-    "@types/vscode": "^1.80.0",
     "@types/node": "20.2.5",
+    "@types/vscode": "^1.80.0",
     "typescript": "^5.1.3"
+  },
+  "dependencies": {
+    "@types/marked": "^5.0.2",
+    "marked": "^18.0.5"
   }
 }

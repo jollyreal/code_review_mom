@@ -2,6 +2,10 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 
+export function getDisplayMeetingName(meetingName: string): string {
+    return meetingName.replace(/^\d{8}_\d{4}_/, '');
+}
+
 export interface MomMetadata {
     date: string;
     time: string;
@@ -12,6 +16,7 @@ export interface MomMetadata {
     baseVersion?: string;
     reviewVersion?: string;
     makerName?: string;
+    referenceDocument?: string;
 }
 
 export interface MomRecord {
@@ -164,6 +169,11 @@ export class MomStore {
         const rootDir = this.getMomRootDirectory();
         if (!rootDir) return false;
         
+        const prefixMatch = oldName.match(/^\d{8}_\d{4}_/);
+        if (prefixMatch && !newName.match(/^\d{8}_\d{4}_/)) {
+            newName = prefixMatch[0] + newName;
+        }
+
         const oldPath = path.join(rootDir, projectName, `${oldName}.json`);
         const newPath = path.join(rootDir, projectName, `${newName}.json`);
         

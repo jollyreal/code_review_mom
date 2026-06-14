@@ -5,11 +5,14 @@ import { getCurrentCommitId, getGitRemoteUrl } from './gitHelper';
 import { MomWebviewPanel } from './momWebview';
 import { MomExporter } from './momExporter';
 import { MomTreeProvider, ProjectNode, MeetingNode } from './momTreeProvider';
+import { I18n } from './i18n';
 import * as path from 'path';
 
 export function activate(context: vscode.ExtensionContext) {
     console.log('code-review-mom is now active!');
     
+    I18n.init(context);
+
     const store = new MomStore(context);
     const treeProvider = new MomTreeProvider(store);
     
@@ -19,6 +22,15 @@ export function activate(context: vscode.ExtensionContext) {
 
     let refreshCmd = vscode.commands.registerCommand('codeReviewMom.refreshTree', () => {
         treeProvider.refresh();
+    });
+
+    let toggleLanguageCmd = vscode.commands.registerCommand('codeReviewMom.toggleLanguage', () => {
+        I18n.toggleLanguage();
+    });
+
+    I18n.onLanguageChanged(() => {
+        treeProvider.refresh();
+        MomWebviewPanel.updateAllLanguages();
     });
 
     let addProjectCmd = vscode.commands.registerCommand('codeReviewMom.addProject', async () => {
@@ -296,7 +308,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.env.openExternal(vscode.Uri.file(exportDir));
     });
 
-    context.subscriptions.push(addCmd, addProjectCmd, addMeetingCmd, deleteMeetingCmd, refreshCmd, jumpCmd, clickProjCmd, clickMeetingCmd, settingsCmd, moveRecordCmd, exportMeetingCmd, exportAllMeetingsCmd);
+    context.subscriptions.push(addCmd, addProjectCmd, addMeetingCmd, deleteMeetingCmd, refreshCmd, jumpCmd, clickProjCmd, clickMeetingCmd, settingsCmd, moveRecordCmd, exportMeetingCmd, exportAllMeetingsCmd, toggleLanguageCmd);
 }
 
 export function deactivate() {}

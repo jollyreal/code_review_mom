@@ -1,7 +1,9 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { MomData, MomRecord } from './momStore';
+import { MomData, MomRecord, getDisplayMeetingName } from './momStore';
+import { I18n } from './i18n';
+import { marked } from 'marked';
 
 export class MomExporter {
     
@@ -27,7 +29,8 @@ export class MomExporter {
                     print-color-adjust: exact !important;
                 }
                 @media print {
-                    body { max-width: 100%; padding: 0; }
+                    @page { margin: 0; }
+                    body { max-width: 100%; padding: 1.5cm; }
                     .page-break { page-break-before: always; }
                     .no-break { page-break-inside: avoid; }
                     thead { display: table-header-group; }
@@ -180,10 +183,16 @@ export class MomExporter {
         const records = data.records;
         
         let html = `
+        <div class="meeting-cover no-break" style="background-color: #f6f8fa; border: 1px solid #d0d7de; border-top: 8px solid #0969da; border-radius: 8px; padding: 30px 20px; margin-bottom: 30px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+            <div style="font-size: 1em; color: #57606a; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 10px;">${I18n.t('report.meetingReport')}</div>
+            <h1 style="margin: 0; font-size: 2.8em; color: #24292f;">${this.escapeHtml(getDisplayMeetingName(meetingName))}</h1>
+            <div style="margin-top: 15px; font-size: 1.2em; color: #57606a;">${I18n.t('report.project')}: <strong style="color: #24292f;">${this.escapeHtml(projectName)}</strong></div>
+        </div>
+
         <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 40px;" class="meeting-section">
             <thead>
                 <tr><td style="border: none; padding: 0;">
-                    <div class="print-header-footer print-header">${this.escapeHtml(meetingName)}</div>
+                    <div class="print-header-footer print-header">${I18n.t('report.project')}: ${this.escapeHtml(projectName)} | ${I18n.t('report.meeting')}: ${this.escapeHtml(getDisplayMeetingName(meetingName))}</div>
                 </td></tr>
             </thead>
             <tbody>
@@ -194,11 +203,11 @@ export class MomExporter {
         html += `
             <div class="meeting-header-container no-break">
                 <div class="meeting-meta">
-                    <h1>${this.escapeHtml(meetingName)}</h1>
-                    <p><strong>Date:</strong> ${meta.date || 'N/A'}</p>
-                    <p><strong>Time:</strong> ${meta.time || 'N/A'}</p>
-                    <p><strong>Participants:</strong> ${meta.participants ? meta.participants.join(', ') : 'N/A'}</p>
-                    ${meta.remoteUrl ? `<p><strong>Git Remote:</strong> <a href="${this.escapeHtml(meta.remoteUrl)}" style="color: #0366d6; text-decoration: none;">${this.escapeHtml(meta.remoteUrl)}</a></p>` : ''}
+                    <p><strong>${I18n.t('label.date')}:</strong> ${meta.date || 'N/A'}</p>
+                    <p><strong>${I18n.t('label.timeMaker')}:</strong> ${meta.time || 'N/A'}</p>
+                    <p><strong>${I18n.t('label.participants')}:</strong> ${meta.participants ? meta.participants.join(', ') : 'N/A'}</p>
+                    ${meta.referenceDocument ? `<div style="margin-bottom: 10px;"><strong>${I18n.t('label.refDoc')}:</strong><div class="markdown-body" style="margin-top: 5px; padding: 10px; background: #f6f8fa; border-radius: 6px; font-size: 0.95em;">${marked.parse(meta.referenceDocument)}</div></div>` : ''}
+                    ${meta.remoteUrl ? `<p><strong>${I18n.t('label.gitRemote')}:</strong> <a href="${this.escapeHtml(meta.remoteUrl)}" style="color: #0366d6; text-decoration: none;">${this.escapeHtml(meta.remoteUrl)}</a></p>` : ''}
                     ${meta.commitId ? `<p><strong>Commit:</strong> ${meta.commitId}</p>` : ''}
                 </div>
                 <div class="signature-block">
@@ -214,14 +223,42 @@ export class MomExporter {
             </div>
         `;
 
+        const totalCount = records.length;
+        const resolvedCount = records.filter(r => r.isResolved).length;
+        
+        if (totalCount > 0) {
+            if (resolvedCount === totalCount) {
+                html += `
+                <div class="summary-statement no-break" style="display: flex; align-items: center; font-size: 1.2em; margin-bottom: 20px; padding: 15px; background-color: #e8f5e9; border: 1px solid #c8e6c9; border-left: 6px solid #4caf50; border-radius: 6px; color: #2e7d32;">
+                    <span style="font-size: 1.8em; margin-right: 15px; line-height: 1;">✅</span>
+                    <div>
+                        <strong style="font-size: 1.2em; display: block; margin-bottom: 4px;">${I18n.t('summary.allOk')}</strong>
+                        <span>All <strong>${totalCount}</strong> observation${totalCount > 1 ? 's' : ''} have been successfully resolved.</span>
+                    </div>
+                </div>
+                `;
+            } else {
+                const pending = totalCount - resolvedCount;
+                html += `
+                <div class="summary-statement no-break" style="display: flex; align-items: center; font-size: 1.2em; margin-bottom: 20px; padding: 15px; background-color: #fff3e0; border: 1px solid #ffe0b2; border-left: 6px solid #ff9800; border-radius: 6px; color: #e65100;">
+                    <span style="font-size: 1.8em; margin-right: 15px; line-height: 1;">⚠️</span>
+                    <div>
+                        <strong style="font-size: 1.2em; display: block; margin-bottom: 4px;">${I18n.t('summary.attention')}</strong>
+                        <span>This MOM contains <strong>${totalCount}</strong> observation${totalCount > 1 ? 's' : ''}, but <strong>${pending}</strong> ${pending > 1 ? 'are' : 'is'} still pending.</span>
+                    </div>
+                </div>
+                `;
+            }
+        }
+
         // Records
         if (records.length === 0) {
-            html += `<p>No observations recorded for this meeting.</p>`;
+            html += `<p>${I18n.t('report.noObservation')}</p>`;
         } else {
             records.forEach((r, index) => {
                 const statusBadge = r.isResolved 
-                    ? '<span class="badge resolved" style="font-size: 14px; font-weight: bold; background-color: #4caf50; color: black;">OK (Resolved)</span>' 
-                    : '<span class="badge pending">Pending</span>';
+                    ? `<span class="badge resolved" style="font-size: 14px; font-weight: bold; background-color: #4caf50; color: black;">${I18n.t('status.ok')}</span>` 
+                    : `<span class="badge pending">${I18n.t('status.pending')}</span>`;
                 
                 const getLinesText = (lineStart: number | undefined, codeSnippet: string | undefined) => {
                     if (lineStart === undefined) return '';
@@ -233,15 +270,16 @@ export class MomExporter {
                 };
                 const linesText = getLinesText(r.lineStart, r.codeSnippet);
 
+                const resolvedStyle = r.isResolved ? 'background-color: #e0e0e0; border-color: #b0b0b0;' : '';
                 html += `
-                    <div class="observation no-break">
+                    <div class="observation no-break" style="${resolvedStyle}">
                         <div class="obs-header">
                             <span>#${index + 1} - ${r.filePath} ${linesText}</span>
                             ${statusBadge}
                         </div>
                         <div class="obs-meta">
-                            <span><strong>Observer:</strong> ${r.observer || 'Unassigned'}</span> | 
-                            <span><strong>Assignee:</strong> ${r.assignee || 'Unassigned'}</span>
+                            <span><strong>${I18n.t('label.observer')}:</strong> ${r.observer || 'Unassigned'}</span> | 
+                            <span><strong>${I18n.t('label.assignee')}:</strong> ${r.assignee || 'Unassigned'}</span>
                         </div>
                         ${(r.codeSnippet && r.codeSnippet.trim()) ? `
                         <div class="code-snippet">
@@ -301,7 +339,7 @@ export class MomExporter {
             </tbody>
             <tfoot>
                 <tr><td style="border: none; padding: 0;">
-                    <div class="print-header-footer print-footer">${this.escapeHtml(meetingName)}</div>
+                    <div class="print-header-footer print-footer">Project: ${this.escapeHtml(projectName)} | Meeting: ${this.escapeHtml(getDisplayMeetingName(meetingName))}</div>
                 </td></tr>
             </tfoot>
         </table>
@@ -315,7 +353,7 @@ export class MomExporter {
             <html>
             <head>
                 <meta charset="UTF-8">
-                <title>${meetingName}</title>
+                <title>${getDisplayMeetingName(meetingName)}</title>
                 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css">
                 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
                 <script>hljs.highlightAll();</script>
