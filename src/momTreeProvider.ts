@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { MomStore, MomRecord } from './momStore';
+import { I18n } from './i18n';
 
 export class MomTreeProvider implements vscode.TreeDataProvider<MomTreeNode> {
     private _onDidChangeTreeData: vscode.EventEmitter<MomTreeNode | undefined | void> = new vscode.EventEmitter<MomTreeNode | undefined | void>();
@@ -25,7 +26,7 @@ export class MomTreeProvider implements vscode.TreeDataProvider<MomTreeNode> {
             const meetings = this.store.getMeetingsForProject(element.projectName);
             meetings.sort((a, b) => a.localeCompare(b)); // Chronological (oldest at top)
             if (meetings.length === 0) {
-                return Promise.resolve([new EmptyNode('No meetings yet')]);
+                return Promise.resolve([new EmptyNode(I18n.t('tree.noMeetings') || 'No meetings yet')]);
             }
             return Promise.resolve(meetings.map(m => {
                 const data = this.store.getMomData(element.projectName, m);
@@ -38,7 +39,7 @@ export class MomTreeProvider implements vscode.TreeDataProvider<MomTreeNode> {
             if (data && data.records.length > 0) {
                 return Promise.resolve(data.records.map((r, i) => new RecordNode(element.projectName, element.meetingName, r, i)));
             }
-            return Promise.resolve([new EmptyNode('No comments yet')]);
+            return Promise.resolve([new EmptyNode(I18n.t('tree.noComments') || 'No comments yet')]);
         }
         return Promise.resolve([]);
     }

@@ -58,6 +58,11 @@
         "title": "Jump to Code"
       },
       {
+        "command": "codeReviewMom.toggleLanguage",
+        "title": "Toggle Language (EN/JA)",
+        "icon": "$(globe)"
+      },
+      {
         "command": "codeReviewMom.deleteMeeting",
         "title": "Delete Meeting",
         "icon": "$(trash)"
@@ -96,6 +101,11 @@
         },
         {
           "command": "codeReviewMom.openSettings",
+          "when": "view == codeReviewMom.sidebarView",
+          "group": "navigation"
+        },
+        {
+          "command": "codeReviewMom.toggleLanguage",
           "when": "view == codeReviewMom.sidebarView",
           "group": "navigation"
         }

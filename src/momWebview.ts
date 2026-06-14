@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { MomStore, getDisplayMeetingName } from './momStore';
+import { I18n } from './i18n';
 import * as cp from 'child_process';
 
 export class MomWebviewPanel {
@@ -8,6 +9,12 @@ export class MomWebviewPanel {
     private readonly _extensionUri: vscode.Uri;
     private _disposables: vscode.Disposable[] = [];
     private _store: MomStore;
+
+    public static updateAllLanguages() {
+        if (MomWebviewPanel.currentPanel) {
+            MomWebviewPanel.currentPanel._update();
+        }
+    }
 
     private constructor(panel: vscode.WebviewPanel, extensionUri: vscode.Uri, store: MomStore) {
         this._panel = panel;
@@ -20,6 +27,9 @@ export class MomWebviewPanel {
         this._panel.webview.onDidReceiveMessage(
             message => {
                 switch (message.command) {
+                    case 'toggleLanguage':
+                        vscode.commands.executeCommand('codeReviewMom.toggleLanguage');
+                        return;
                     case 'jumpToCode':
                         vscode.commands.executeCommand('codeReviewMom.jumpToRecord', message.filePath, message.lineStart, message.lineEnd);
                         return;
@@ -511,9 +521,14 @@ export class MomWebviewPanel {
                 ` : '';
 
                 mainContent = `
-                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-bottom:15px;">
-                        <button onclick="exportCurrentMeeting()" class="secondary" title="Export this meeting to a printable HTML file">Export to HTML</button>
-                        <button onclick="createMeetingFromGui()">+ New Meeting</button>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                        <div>
+                            <button onclick="toggleLanguage()" class="secondary" title="Toggle Language" style="font-size: 1.2em; padding: 4px 8px;">🌐 ${I18n.language === 'en' ? 'EN' : '日本語'}</button>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button onclick="exportCurrentMeeting()" class="secondary" title="Export this meeting to a printable HTML file">${I18n.t('btn.exportHtml')}</button>
+                            <button onclick="createMeetingFromGui()">+ New Meeting</button>
+                        </div>
                     </div>
 
                     <div class="metadata-section">
@@ -526,11 +541,11 @@ export class MomWebviewPanel {
                         </div>
                         <div class="meta-grid">
                             <div>
-                                <label>Date:</label>
+                                <label>${I18n.t('label.date')}:</label>
                                 <input type="date" id="meta-date" value="${meta.date}">
                             </div>
                             <div>
-                                <label>Time & Maker:</label>
+                                <label>${I18n.t('label.timeMaker')}:</label>
                                 <div style="display: flex; gap: 15px; align-items: center;">
                                     <div style="display: flex; gap: 5px; align-items: center;">
                                         ${generateTimeSelect('meta-time-start', timeStart)}
@@ -544,7 +559,7 @@ export class MomWebviewPanel {
                                 </div>
                             </div>
                             <div class="participant-input-area">
-                                <label>Participants:</label>
+                                <label>${I18n.t('label.participants')}:</label>
                                 <div class="chips-container" id="chips-container" onclick="document.getElementById('meta-participants').focus()">
                                     <input type="text" id="meta-participants" class="autocomplete-input" autocomplete="off" placeholder="Add name & press ';' or ',' or Enter">
                                 </div>
@@ -553,27 +568,27 @@ export class MomWebviewPanel {
                                 </script>
                             </div>
                             <div>
-                                <label>Git Remote:</label>
+                                <label>${I18n.t('label.gitRemote')}:</label>
                                 <input type="text" id="meta-remote" value="${meta.remoteUrl}" readonly class="${!meta.remoteUrl ? 'warning' : ''}">
                             </div>
                             <div>
-                                <label>Base Commit:</label>
+                                <label>${I18n.t('label.baseCommit')}:</label>
                                 <input type="text" id="meta-base-commit" value="${meta.baseCommit || ''}" onchange="autoSave()">
                             </div>
                             <div>
-                                <label>Commit for Review:</label>
+                                <label>${I18n.t('label.commitReview')}:</label>
                                 <input type="text" id="meta-commit" value="${meta.commitId || ''}" onchange="autoSave()">
                             </div>
                             <div>
-                                <label>Base Software Version:</label>
+                                <label>${I18n.t('label.baseVersion')}:</label>
                                 <input type="text" id="meta-base-version" value="${meta.baseVersion || ''}" onchange="autoSave()">
                             </div>
                             <div>
-                                <label>Version for Review:</label>
+                                <label>${I18n.t('label.versionReview')}:</label>
                                 <input type="text" id="meta-review-version" value="${meta.reviewVersion || ''}" onchange="autoSave()">
                             </div>
                             <div style="grid-column: 1 / -1;">
-                                <label>Reference Document (Supports Markdown):</label>
+                                <label>${I18n.t('label.refDoc')}:</label>
                                 <textarea id="meta-reference-doc" oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'; autoSave()" style="resize: none; min-height: 40px; overflow-y: hidden;" placeholder="E.g. PRD-1234, Architecture Spec v2.pdf...">${meta.referenceDocument || ''}</textarea>
                             </div>
                         </div>
@@ -583,17 +598,17 @@ export class MomWebviewPanel {
 
                     <div class="records-section">
                         <div class="records-header" style="display:flex; justify-content:space-between; align-items:center;">
-                            <h3>Observations</h3>
-                            <button onclick="showManualForm()">+ Add Manual Observation</button>
+                            <h3>${I18n.t('label.observation')}</h3>
+                            <button onclick="showManualForm()">${I18n.t('btn.addManualObs')}</button>
                         </div>
                         <table>
                             <thead>
                                 <tr>
                                     <th style="width: 5%;">#</th>
-                                    <th style="width: 8%;">Status</th>
-                                    <th style="width: 22%;">Observer</th>
-                                    <th style="width: 45%;">Observation</th>
-                                    <th style="width: 20%;">Assignee</th>
+                                    <th style="width: 8%;">${I18n.t('label.status')}</th>
+                                    <th style="width: 22%;">${I18n.t('label.observer')}</th>
+                                    <th style="width: 45%;">${I18n.t('label.observation')}</th>
+                                    <th style="width: 20%;">${I18n.t('label.assignee')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1457,6 +1472,10 @@ export class MomWebviewPanel {
                             }
                         }
                     });
+
+                    function toggleLanguage() {
+                        vscode.postMessage({ command: 'toggleLanguage' });
+                    }
                 </script>
             </body>
             </html>`;
